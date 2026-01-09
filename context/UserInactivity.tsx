@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useRef } from "react";
 import { AppState, AppStateStatus } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useAuthStore } from "../store/authStore";
 
 const STORAGE_KEY = "UserInactivity_startTime";
 const LOCK_TIME = 3000;
@@ -10,6 +11,8 @@ export const UserInactivityProvider = ({
   children,
 }: React.PropsWithChildren) => {
   const appState = useRef(AppState.currentState);
+
+  console.log("useAuthStore:", useAuthStore);
 
   useEffect(() => {
     const subscription = AppState.addEventListener(
@@ -23,14 +26,28 @@ export const UserInactivityProvider = ({
   }, []);
 
   const handleAppStateChange = async (nextAppState: AppStateStatus) => {
-    console.log("appState--->", appState.current, nextAppState);
-
-    if (nextAppState === "inactive") {
-      router.push("/(modal)/overlay");
+    let isAuthenticating = false;
+    if (useAuthStore && useAuthStore.getState) {
+      isAuthenticating = useAuthStore.getState().isAuthenticating;
     } else {
-      if (router.canGoBack()) {
-        console.log("canGoBack:", appState.current, nextAppState);
-        router.back();
+      console.error("useAuthStore не инициализирован");
+      // isAuthenticating = false;
+    }
+    // const isAuthenticating = useAuthStore.getState().isAuthenticating;
+    // const isAuthenticating = useAuthStore((state) => state.isAuthenticating);
+    //const { isAuthenticating } = useAuthStore();
+
+    console.log("appState--->", appState.current, nextAppState);
+    console.log("isAuthenticating in appState", isAuthenticating);
+
+    if (!isAuthenticating) {
+      if (nextAppState === "inactive") {
+        router.push("/(modal)/overlay");
+      } else {
+        if (router.canGoBack()) {
+          console.log("canGoBack:", appState.current, nextAppState);
+          router.back();
+        }
       }
     }
 
